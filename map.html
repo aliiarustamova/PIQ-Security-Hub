@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PrologIQ | Map View</title>
+
+    <!-- Tailwind build -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet (Map Library) -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css"
+    />
+    <script
+      src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"
+      defer
+    ></script>
+  </head>
+
+  <body
+    class="bg-gradient-to-b from-[#0B1015] to-[#101A23] text-white min-h-screen font-sans flex flex-col"
+  >
+    <!-- Header -->
+    <header
+      class="w-full flex justify-between items-center px-8 py-4 border-b border-cyan-400/30"
+    >
+      <h1 class="text-2xl font-bold text-cyan-400">Global Facilities Overview</h1>
+      <a
+        href="home.html"
+        class="border border-cyan-400 rounded-full px-4 py-2 text-sm hover:bg-cyan-500/20 transition"
+      >
+        ← Back to Hub
+      </a>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex flex-1 gap-4 p-4">
+      <!-- Map Section -->
+      <div class="flex-1 flex flex-col">
+        <!-- Refresh Button -->
+        <button
+          id="refreshBtn"
+          class="mb-4 px-6 py-2 bg-cyan-500 hover:bg-cyan-600 text-white font-semibold rounded-lg transition-all active:scale-95 w-fit"
+        >
+          🔄 Refresh Map Data
+        </button>
+
+        <!-- Loading Indicator -->
+        <div id="loadingIndicator" class="hidden flex items-center space-x-2 text-cyan-400 mb-4">
+          <div class="animate-spin w-5 h-5 border-2 border-cyan-400 border-t-transparent rounded-full"></div>
+          <span>Loading facilities...</span>
+        </div>
+
+        <!-- Map -->
+        <div
+          id="map"
+          class="flex-1 bg-[#0D1117] rounded-xl border border-cyan-400/20 overflow-hidden"
+        ></div>
+
+        <!-- Status -->
+        <div id="status" class="mt-4 text-gray-400 text-sm">
+          <p>Click the refresh button to load facilities data.</p>
+        </div>
+      </div>
+
+      <!-- Details Panel -->
+      <div id="detailsPanel" class="w-96 bg-[#0D1117] rounded-xl border border-cyan-400/20 p-6 overflow-y-auto hidden flex flex-col">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-bold text-cyan-400">Facility Details</h2>
+          <button onclick="closeDetailsPanel()" class="text-gray-400 hover:text-white">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div id="detailsContent" class="flex-1 space-y-4 text-sm"></div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer
+      class="text-center py-4 text-gray-500 border-t border-cyan-400/30 w-full text-xs"
+    >
+      © 2025 PrologIQ – Real-Time Freight Tracking
+    </footer>
+
+    <!-- JS logic -->
+    <script>
+      const API_URL = 'http://localhost:5000';
+      let map;
+      let markers = [];
+      let allFacilities = [];
+
+      window.addEventListener("load", () => {
+        // Initialize map centered on the United States
+        map = L.map("map").setView([37.0902, -95.7129], 4);
+
+        // Add base tiles
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "© OpenStreetMap contributors",
+        }).addTo(map);
+
+        // Attach refresh button listener
+        document.getElementById('refreshBtn').addEventListener('click', loadMapData);
+      });
+
+      function getColorForScore(score) {
+        if (score >= 80) return '#22c55e'; // Darker green
+        if (score >= 60) return '#f97316'; // Orange
+        if (score >= 40) return '#ff6b35'; // Darker orange
+        return '#dc2626'; // Red
+      }
+
+      function clearMarkers() {
+        markers.forEach(marker => map.removeLayer(marker));
+        markers = [];
+      }
+
+      function showFacilityDetails(facility) {
+        const panel = document.getElementById('detailsPanel');
+        const content = document.getElementById('detailsContent');
+
+        const activeCount = (facility.total_cctv_cameras || 0);
+        const maintenanceDaysAgo = facility.last_maintenance_date ? 
+          Math.floor((new Date() - new Date(facility.last_maintenance_date)) / (1000 * 60 * 60 * 24)) : 'N/A';
+
+        content.innerHTML = `
+          <div class="bg-cyan-500/10 border border-cyan-400/20 rounded-lg p-4">
+            <p class="text-cyan-400 font-bold text-lg">${facility.name}</p>
+            <p class="text-gray-400 text-xs mt-1">${facility.location}</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-[#1a1f2e] rounded-lg p-3 border border-cyan-400/10">
+              <p class="text-gray-400 text-xs mb-1">Safety Score</p>
+              <p class="text-cyan-400 font-bold text-lg">${facility.safety_score}/100</p>
+            </div>
+            <div class="bg-[#1a1f2e] rounded-lg p-3 border border-cyan-400/10">
+              <p class="text-gray-400 text-xs mb-1">Status</p>
+              <p class="text-cyan-400 font-bold">${facility.status || 'N/A'}</p>
+            </div>
+          </div>
+
+          <div class="space-y-3 border-t border-cyan-400/10 pt-4">
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400">Category:</span>
+              <span class="text-cyan-300">${facility.category || 'N/A'}</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400">Size (sqft):</span>
+              <span class="text-cyan-300">${facility.size_sqft ? facility.size_sqft.toLocaleString() : 'N/A'}</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400">CCTV Cameras:</span>
+              <span class="text-cyan-300">${activeCount}</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400">Security Employees:</span>
+              <span class="text-cyan-300">${facility.security_employees || 'N/A'}</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400">Docks:</span>
+              <span class="text-cyan-300">${facility.number_of_docks || 'N/A'}</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400">Automation Level:</span>
+              <span class="text-cyan-300">${facility.automation_level || 'N/A'}</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400">Efficiency Score:</span>
+              <span class="text-cyan-300">${facility.efficiency_score || 'N/A'}%</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400">Last Maintenance:</span>
+              <span class="text-cyan-300">${maintenanceDaysAgo === 'N/A' ? 'N/A' : maintenanceDaysAgo + ' days ago'}</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-400">Coordinates:</span>
+              <span class="text-cyan-300 text-xs">${facility.latitude?.toFixed(2)}, ${facility.longitude?.toFixed(2)}</span>
+            </div>
+          </div>
+        `;
+
+        panel.classList.remove('hidden');
+      }
+
+      function closeDetailsPanel() {
+        document.getElementById('detailsPanel').classList.add('hidden');
+      }
+
+      async function loadMapData() {
+        const refreshBtn = document.getElementById('refreshBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const statusDiv = document.getElementById('status');
+
+        refreshBtn.disabled = true;
+        loadingIndicator.classList.remove('hidden');
+        clearMarkers();
+
+        try {
+          const response = await fetch(`${API_URL}/api/refresh-and-get-map-data`);
+          const data = await response.json();
+
+          if (data.success && data.facilities.length > 0) {
+            allFacilities = data.facilities;
+            const facilities = data.facilities;
+            const bounds = L.latLngBounds();
+
+            facilities.forEach((facility) => {
+              const { latitude, longitude, name, safety_score, location, status } = facility;
+
+              if (latitude && longitude) {
+                const color = getColorForScore(safety_score);
+                const popupContent = `
+                  <div style="font-family: Arial; color: #000; font-size: 12px;">
+                    <b>${name}</b><br>
+                    Location: ${location}<br>
+                    Safety Score: <span style="color: ${color}; font-weight: bold;">${safety_score}/100</span><br>
+                    Status: ${status}
+                  </div>
+                `;
+
+                const marker = L.circleMarker([latitude, longitude], {
+                  radius: 10,
+                  fillColor: color,
+                  color: color,
+                  weight: 2,
+                  opacity: 0.9,
+                  fillOpacity: 0.8,
+                }).addTo(map).bindPopup(popupContent);
+
+                // Add click listener to show details
+                marker.on('click', () => {
+                  showFacilityDetails(facility);
+                });
+
+                markers.push(marker);
+                bounds.extend([latitude, longitude]);
+              }
+            });
+
+            // Fit map to all markers
+            if (markers.length > 0) {
+              map.fitBounds(bounds, { padding: [50, 50] });
+            }
+
+            statusDiv.innerHTML = `<p class="text-cyan-400">✓ Loaded ${facilities.length} facilities. Last updated: ${new Date(data.timestamp).toLocaleTimeString()}</p>`;
+          } else {
+            statusDiv.innerHTML = '<p class="text-red-400">No facilities found or error loading data.</p>';
+          }
+        } catch (error) {
+          console.error('Error loading map data:', error);
+          statusDiv.innerHTML = `<p class="text-red-400">Error: ${error.message}. Make sure the backend is running on ${API_URL}</p>`;
+        } finally {
+          refreshBtn.disabled = false;
+          loadingIndicator.classList.add('hidden');
+        }
+      }
+    </script>
+  </body>
+</html>

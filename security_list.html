@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PrologIQ | Security</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+
+  <body class="bg-gradient-to-b from-[#0B1015] to-[#101A23] text-white min-h-screen font-sans flex flex-col">
+    <!-- Header -->
+    <header class="w-full flex justify-between items-center px-8 py-4 border-b border-cyan-400/30">
+      <h1 class="text-2xl font-bold text-cyan-400">Security Overview</h1>
+      <a href="home.html"
+         class="border border-cyan-400 rounded-full px-4 py-2 text-sm hover:bg-cyan-500/20 transition">
+        ← Back to Dashboard
+      </a>
+    </header>
+
+    <!-- Main -->
+    <main class="flex flex-col items-center justify-center flex-grow space-y-8 py-10 w-full">
+      <h2 class="text-xl font-semibold">Safety Index by Facility</h2>
+
+      <!-- Refresh Button -->
+      <button
+        id="refreshBtn"
+        class="px-6 py-2 bg-cyan-500 hover:bg-cyan-600 text-white font-semibold rounded-lg transition-all active:scale-95"
+      >
+        🔄 Refresh List Data
+      </button>
+
+      <!-- Loading Indicator -->
+      <div id="loadingIndicator" class="hidden flex items-center space-x-2 text-cyan-400">
+        <div class="animate-spin w-5 h-5 border-2 border-cyan-400 border-t-transparent rounded-full"></div>
+        <span>Loading facilities...</span>
+      </div>
+
+      <!-- Table Container -->
+      <div id="tableContainer" class="w-[90%] max-w-5xl">
+        <div class="bg-[#0D1117] border border-cyan-400/30 rounded-2xl overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-cyan-500/20 border-b border-cyan-400/30">
+              <tr>
+                <th class="px-4 py-3 text-left">Rank</th>
+                <th class="px-4 py-3 text-left">Facility Name</th>
+                <th class="px-4 py-3 text-left">Location</th>
+                <th class="px-4 py-3 text-center">Safety Score</th>
+                <th class="px-4 py-3 text-left">Status</th>
+                <th class="px-4 py-3 text-left">Category</th>
+              </tr>
+            </thead>
+            <tbody id="facilitiesList">
+              <tr>
+                <td colspan="6" class="px-4 py-8 text-center text-gray-400">
+                  Click the refresh button to load facilities data.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div id="status" class="text-gray-400 text-sm"></div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 text-gray-500 border-t border-cyan-400/30 w-full">
+      © 2025 PrologIQ — Real-Time Freight Tracking
+    </footer>
+
+    <!-- JS logic -->
+    <script>
+      const API_URL = 'http://localhost:5000';
+
+      window.addEventListener("load", () => {
+        document.getElementById('refreshBtn').addEventListener('click', loadListData);
+      });
+
+      function getScoreBadgeColor(score) {
+        if (score >= 80) return 'bg-green-900/50 text-green-300 border border-green-500';
+        if (score >= 60) return 'bg-yellow-900/50 text-yellow-300 border border-yellow-500';
+        if (score >= 40) return 'bg-orange-900/50 text-orange-300 border border-orange-500';
+        return 'bg-red-900/50 text-red-300 border border-red-500';
+      }
+
+      function getStatusColor(status) {
+        if (status === 'Operational') return 'text-green-400';
+        if (status === 'Under Maintenance') return 'text-yellow-400';
+        return 'text-red-400';
+      }
+
+      async function loadListData() {
+        const refreshBtn = document.getElementById('refreshBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const statusDiv = document.getElementById('status');
+        const listtbody = document.getElementById('facilitiesList');
+
+        refreshBtn.disabled = true;
+        loadingIndicator.classList.remove('hidden');
+        listtbody.innerHTML = '';
+
+        try {
+          const response = await fetch(`${API_URL}/api/refresh-and-get-list-data`);
+          const data = await response.json();
+
+          if (data.success && data.facilities.length > 0) {
+            const facilities = data.facilities;
+
+            facilities.forEach((facility) => {
+              const row = document.createElement('tr');
+              row.className = 'border-b border-cyan-400/10 hover:bg-cyan-500/10 transition cursor-pointer';
+
+              const badgeClass = getScoreBadgeColor(facility.safety_score);
+              const statusClass = getStatusColor(facility.status);
+
+              row.innerHTML = `
+                <td class="px-4 py-3 font-bold text-cyan-400">#${facility.rank}</td>
+                <td class="px-4 py-3 font-semibold">${facility.name}</td>
+                <td class="px-4 py-3 text-gray-400">${facility.location}</td>
+                <td class="px-4 py-3 text-center">
+                  <span class="px-3 py-1 rounded-lg font-bold ${badgeClass}">
+                    ${facility.safety_score}/100
+                  </span>
+                </td>
+                <td class="px-4 py-3 ${statusClass}">${facility.status}</td>
+                <td class="px-4 py-3 text-gray-400">${facility.category}</td>
+              `;
+
+              listtbody.appendChild(row);
+            });
+
+            statusDiv.innerHTML = `<p class="text-cyan-400">✓ Loaded ${facilities.length} facilities. Last updated: ${new Date(data.timestamp).toLocaleTimeString()}</p>`;
+          } else {
+            listtbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-red-400">No facilities found or error loading data.</td></tr>`;
+            statusDiv.innerHTML = '<p class="text-red-400">Error loading data.</p>';
+          }
+        } catch (error) {
+          console.error('Error loading list data:', error);
+          listtbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-red-400">Error: ${error.message}</td></tr>`;
+          statusDiv.innerHTML = `<p class="text-red-400">Error: ${error.message}. Make sure the backend is running on ${API_URL}</p>`;
+        } finally {
+          refreshBtn.disabled = false;
+          loadingIndicator.classList.add('hidden');
+        }
+      }
+    </script>
+  </body>
+</html>

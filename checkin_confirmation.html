@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrologIQ | Check In Confirmation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-[#0B1015] to-[#101A23] text-white font-sans flex items-center justify-center p-4">
+    <div class="max-w-md w-full">
+        <!-- Success Card -->
+        <div class="bg-[#0D1117] rounded-2xl border border-cyan-400/20 shadow-xl p-8 text-center">
+            <!-- Success Icon -->
+            <div class="mb-6 flex justify-center">
+                <div class="w-20 h-20 bg-green-900/30 border-2 border-green-400 rounded-full flex items-center justify-center">
+                    <svg class="w-10 h-10 text-green-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Main Title -->
+            <h1 class="text-3xl font-bold text-green-400 mb-2">Driver Checked In</h1>
+            <p class="text-cyan-300/70 text-sm mb-8">Successfully registered at dock</p>
+
+            <!-- Driver Info -->
+            <div id="driverInfo" class="bg-cyan-500/10 border border-cyan-400/20 rounded-xl p-4 mb-6 text-left">
+                <p class="text-sm text-cyan-300 mb-2"><span class="font-semibold">Driver:</span> <span id="driverName">--</span></p>
+                <p class="text-sm text-cyan-300 mb-2"><span class="font-semibold">Truck ID:</span> <span id="truckId">--</span></p>
+                <p class="text-sm text-cyan-300 mb-2"><span class="font-semibold">Trailer ID:</span> <span id="trailerId">--</span></p>
+                <p class="text-sm text-cyan-300"><span class="font-semibold">Dock:</span> <span id="dock">--</span></p>
+            </div>
+
+            <!-- Job Status -->
+            <div class="bg-yellow-900/20 border-2 border-yellow-500/30 rounded-xl p-6 mb-8">
+                <p class="text-yellow-300/70 text-xs mb-2 uppercase tracking-wide">Job Status</p>
+                <p id="jobStatus" class="text-2xl font-bold text-yellow-300">Waiting</p>
+                <p id="waitTime" class="text-sm text-yellow-300/70 mt-2">--</p>
+            </div>
+
+            <!-- Additional Info -->
+            <div id="additionalInfo" class="text-left mb-8">
+                <p class="text-sm text-cyan-300/70"><span class="font-semibold text-cyan-400">Check-in Time:</span> <span id="checkinTime">--</span></p>
+                <p class="text-sm text-cyan-300/70 mt-2"><span class="font-semibold text-cyan-400">Type:</span> <span id="checkinType">Entry</span></p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="space-y-3">
+                <a href="driver_checkin.html" class="block w-full bg-cyan-500 text-white py-3 rounded-xl font-semibold hover:bg-cyan-600 transition-colors hover:shadow-[0_0_15px_#00FFFF]">
+                    Back to Check In
+                </a>
+                <a href="home.html" class="block w-full bg-cyan-500/20 text-cyan-400 border border-cyan-400/50 py-3 rounded-xl font-semibold hover:bg-cyan-500/30 transition-colors">
+                    Return to Hub
+                </a>
+            </div>
+        </div>
+
+        <!-- Error Message (hidden by default) -->
+        <div id="errorMessage" class="hidden bg-[#0D1117] rounded-2xl border border-red-400/20 shadow-xl p-8 text-center">
+            <div class="mb-6 flex justify-center">
+                <div class="w-20 h-20 bg-red-900/30 border-2 border-red-400 rounded-full flex items-center justify-center">
+                    <svg class="w-10 h-10 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                </div>
+            </div>
+            <h1 class="text-2xl font-bold text-red-400 mb-2">Driver Not Found</h1>
+            <p class="text-cyan-300/70 text-sm mb-6">The driver ID could not be found. The QR code may be invalid or expired.</p>
+            <a href="driver_checkin.html" class="block w-full bg-cyan-500 text-white py-3 rounded-xl font-semibold hover:bg-cyan-600 transition-colors">
+                Return to Check In
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Get driver data from localStorage (populated by driver_checkin.html)
+        let drivers = JSON.parse(localStorage.getItem('prologiq_drivers')) || [];
+
+        // Get URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const driverId = parseInt(urlParams.get('driverId'));
+        const type = urlParams.get('type') || 'ENTRY';
+
+        // Find driver
+        const driver = drivers.find(d => d.id === driverId);
+
+        if (driver) {
+            // Show driver info
+            document.getElementById('driverName').textContent = driver.driverName;
+            document.getElementById('truckId').textContent = driver.truckId;
+            document.getElementById('trailerId').textContent = driver.trailerId;
+            document.getElementById('dock').textContent = driver.dock.name;
+            document.getElementById('jobStatus').textContent = driver.status.charAt(0).toUpperCase() + driver.status.slice(1);
+            document.getElementById('checkinTime').textContent = new Date().toLocaleTimeString();
+            document.getElementById('checkinType').textContent = type === 'LOADED' ? 'Load Complete' : 'Entry';
+
+            if (driver.status === 'waiting' && driver.waitMinutes) {
+                document.getElementById('waitTime').textContent = `Estimated ready time: ${driver.readyTime}`;
+            }
+
+            // Hide error, show success
+            document.getElementById('errorMessage').classList.add('hidden');
+        } else {
+            // Show error
+            document.getElementById('driverInfo').classList.add('hidden');
+            document.getElementById('additionalInfo').classList.add('hidden');
+            document.querySelector('.bg-yellow-900').classList.add('hidden');
+            document.getElementById('errorMessage').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PrologIQ Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+
+  <body class="bg-gradient-to-b from-[#0B1015] to-[#101A23] text-white flex flex-col items-center justify-center min-h-screen font-sans">
+    <!-- Header -->
+    <div class="flex flex-col items-center mb-16">
+      <!-- Security Shield Logo -->
+      <div class="w-20 h-20 mb-6 flex items-center justify-center">
+        <svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="#00FFFF" stroke-width="1.5" filter="drop-shadow(0 0 15px #00FFFF)">
+          <!-- Shield -->
+          <path d="M12 2L4 6V12C4 18 12 22 12 22C12 22 20 18 20 12V6L12 2Z"/>
+          <!-- Checkmark -->
+          <path d="M9 13L11 15L15 9" stroke="#00FFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h1 class="text-5xl font-extrabold tracking-wide">
+        <span class="text-cyan-400">Prolog</span>IQ Hub
+      </h1>
+      <p class="text-cyan-400/60 mt-2 text-sm">Real-Time Freight & Security Management</p>
+    </div>
+
+    <!-- Navigation Buttons -->
+    <div class="grid grid-cols-2 gap-6 w-96 max-w-full px-6">
+      <!-- Map View -->
+      <a href="map.html"
+         class="py-6 px-4 rounded-2xl border border-cyan-400 text-lg font-semibold text-white
+                hover:bg-cyan-500/20 hover:shadow-[0_0_25px_#00FFFF]
+                hover:scale-105 active:scale-95
+                transition-all duration-300 ease-in-out
+                flex flex-col items-center justify-center gap-2">
+        <span class="text-2xl">🗺️</span>
+        <span>Map View</span>
+      </a>
+
+      <!-- List View -->
+      <a href="security_list.html"
+         class="py-6 px-4 rounded-2xl border border-cyan-400 text-lg font-semibold text-white
+                hover:bg-cyan-500/20 hover:shadow-[0_0_25px_#00FFFF]
+                hover:scale-105 active:scale-95
+                transition-all duration-300 ease-in-out
+                flex flex-col items-center justify-center gap-2">
+        <span class="text-2xl">📋</span>
+        <span>List View</span>
+      </a>
+
+      <!-- Driver Check In -->
+      <a href="driver_checkin.html"
+         class="py-6 px-4 rounded-2xl border border-cyan-400 text-lg font-semibold text-white
+                hover:bg-cyan-500/20 hover:shadow-[0_0_25px_#00FFFF]
+                hover:scale-105 active:scale-95
+                transition-all duration-300 ease-in-out
+                flex flex-col items-center justify-center gap-2">
+        <span class="text-2xl">👤</span>
+        <span>Driver Check In</span>
+      </a>
+
+      <!-- Security Chatbot -->
+      <a href="https://prologis-driver-ai-s-gdfz.bolt.host/" target="_blank"
+         class="py-6 px-4 rounded-2xl border border-cyan-400 text-lg font-semibold text-white
+                hover:bg-cyan-500/20 hover:shadow-[0_0_25px_#00FFFF]
+                hover:scale-105 active:scale-95
+                transition-all duration-300 ease-in-out
+                flex flex-col items-center justify-center gap-2">
+        <span class="text-2xl">💬</span>
+        <span>Security Chatbot</span>
+      </a>
+    </div>
+
+    <!-- Footer -->
+    <footer class="absolute bottom-6 text-center text-gray-500 text-sm">
+      © 2025 PrologIQ – Real-Time Freight Tracking
+    </footer>
+  </body>
+</html>
